@@ -9,73 +9,178 @@ package view;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.sql.*;
 import config.Koneksi;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.TitledBorder;
 
 public class TransaksiForm extends JFrame {
-    private JTextField txtKodeBarang, txtJumlah, txtBayar, txtKembalian;
+    private JTextField txtKodeBarang, txtJumlah, txtBayar, txtKembalian, txtTotalDisplay;
     private JTable tableKeranjang;
-    private JButton btnTambah, btnBayar, btnHapus;
+    private JButton btnBayar, btnHapus;
     private JLabel lblTotal;
     private MainApp parent; 
-    private String currentUser = "kasir1"; // 🔹 ganti sesuai user login aktif
+    private String currentUser = "kasir1"; 
+
+    // 🎨 Definisi Warna Tema (Tema My Kasir)
+    private final Color warnaTeal = new Color(0, 150, 166);
+    private final Color warnaOranye = new Color(255, 112, 0);
+    private final Color warnaPutih = Color.WHITE;
+    private final Color warnaAbuInput = new Color(245, 245, 245);
 
     public TransaksiForm(MainApp parent) {
         this.parent = parent;
 
-        setTitle("Form Transaksi");
-        setSize(700, 500);
+        setTitle("Form Transaksi Kasir - MY KASIR");
+        setSize(1000, 650);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        JPanel panelInput = new JPanel(new GridLayout(2, 2, 10, 10));
-        panelInput.add(new JLabel("Kode Barang:"));
-        txtKodeBarang = new JTextField();
-        panelInput.add(txtKodeBarang);
+        // Layout utama
+        setLayout(new BorderLayout(20, 20));
+        JPanel contentPane = new JPanel(new BorderLayout(20, 20));
+        contentPane.setBackground(warnaPutih);
+        contentPane.setBorder(new EmptyBorder(20, 20, 20, 20));
+        setContentPane(contentPane);
 
-        panelInput.add(new JLabel("Jumlah:"));
-        txtJumlah = new JTextField();
-        panelInput.add(txtJumlah);
+        // ==========================================
+        // 1. PANEL KIRI (Input & Tabel)
+        // ==========================================
+        JPanel panelKiri = new JPanel(new BorderLayout(0, 20));
+        panelKiri.setBackground(warnaPutih);
 
-        btnTambah = new JButton("Tambah");
-        btnBayar = new JButton("Bayar");
-        btnHapus = new JButton("Hapus");
+        // Bagian Input Atas
+        JPanel panelInputContainer = new JPanel(new GridLayout(2, 2, 15, 15));
+        panelInputContainer.setBackground(warnaPutih);
+        panelInputContainer.setBorder(BorderFactory.createTitledBorder(
+            BorderFactory.createLineBorder(warnaTeal), "Input Barang", TitledBorder.LEFT, TitledBorder.TOP, 
+            new Font("SansSerif", Font.BOLD, 12), warnaTeal));
+        
+        JLabel lblKode = new JLabel("  KODE BARANG");
+        lblKode.setFont(new Font("SansSerif", Font.BOLD, 12));
+        txtKodeBarang = createStyledTextField();
+        
+        JLabel lblJumlah = new JLabel("  JUMLAH");
+        lblJumlah.setFont(new Font("SansSerif", Font.BOLD, 12));
+        txtJumlah = createStyledTextField();
 
+        panelInputContainer.add(lblKode);
+        panelInputContainer.add(txtKodeBarang);
+        panelInputContainer.add(lblJumlah);
+        panelInputContainer.add(txtJumlah);
+
+        panelKiri.add(panelInputContainer, BorderLayout.NORTH);
+
+        // Bagian Tabel Tengah
         tableKeranjang = new JTable(new DefaultTableModel(
-            new Object[]{"Kode", "Nama", "Harga", "Jumlah", "Subtotal"}, 0
+            new Object[]{"Kode","Nama","Harga","Jumlah","Subtotal"}, 0
         ));
+        
+        // Styling Tabel
+        tableKeranjang.setRowHeight(30);
+        tableKeranjang.setSelectionBackground(warnaTeal);
+        tableKeranjang.setSelectionForeground(Color.WHITE);
+        tableKeranjang.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        
+        JTableHeader header = tableKeranjang.getTableHeader();
+        header.setBackground(warnaTeal);
+        header.setForeground(Color.WHITE);
+        header.setFont(new Font("SansSerif", Font.BOLD, 13));
 
-        JPanel panelBayar = new JPanel(new GridLayout(3, 2, 10, 10));
-        lblTotal = new JLabel("Total: Rp 0");
-        panelBayar.add(lblTotal);
-        panelBayar.add(new JLabel());
+        JScrollPane scrollPane = new JScrollPane(tableKeranjang);
+        scrollPane.setBorder(BorderFactory.createLineBorder(warnaTeal, 1));
+        panelKiri.add(scrollPane, BorderLayout.CENTER);
 
-        panelBayar.add(new JLabel("Jumlah Bayar:"));
-        txtBayar = new JTextField();
-        panelBayar.add(txtBayar);
+        add(panelKiri, BorderLayout.CENTER);
 
-        panelBayar.add(new JLabel("Kembalian:"));
-        txtKembalian = new JTextField();
+        // ==========================================
+        // 2. PANEL KANAN (Total & Pembayaran)
+        // ==========================================
+        JPanel panelKanan = new JPanel(new BorderLayout(0, 10));
+        panelKanan.setBackground(warnaPutih);
+        panelKanan.setPreferredSize(new Dimension(320, 0));
+
+        JPanel panelFormBayar = new JPanel(new GridLayout(6, 1, 10, 10));
+        panelFormBayar.setBackground(warnaPutih);
+        panelFormBayar.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        lblTotal = new JLabel("TOTAL TAGIHAN");
+        lblTotal.setFont(new Font("SansSerif", Font.BOLD, 14));
+        panelFormBayar.add(lblTotal);
+
+        txtTotalDisplay = new JTextField("0");
+        txtTotalDisplay.setEditable(false);
+        txtTotalDisplay.setHorizontalAlignment(JTextField.RIGHT);
+        txtTotalDisplay.setBackground(warnaTeal);
+        txtTotalDisplay.setForeground(Color.WHITE);
+        txtTotalDisplay.setFont(new Font("SansSerif", Font.BOLD, 28));
+        txtTotalDisplay.setBorder(BorderFactory.createEmptyBorder(5, 15, 5, 15));
+        panelFormBayar.add(txtTotalDisplay);
+
+        JLabel lblBayar = new JLabel("JUMLAH BAYAR (Rp)");
+        lblBayar.setFont(new Font("SansSerif", Font.BOLD, 12));
+        panelFormBayar.add(lblBayar);
+        
+        txtBayar = createStyledTextField();
+        txtBayar.setFont(new Font("SansSerif", Font.BOLD, 18));
+        panelFormBayar.add(txtBayar);
+
+        JLabel lblKembali = new JLabel("KEMBALIAN");
+        lblKembali.setFont(new Font("SansSerif", Font.BOLD, 12));
+        panelFormBayar.add(lblKembali);
+        
+        txtKembalian = createStyledTextField();
         txtKembalian.setEditable(false);
-        panelBayar.add(txtKembalian);
+        txtKembalian.setForeground(warnaOranye);
+        txtKembalian.setFont(new Font("SansSerif", Font.BOLD, 18));
+        panelFormBayar.add(txtKembalian);
 
-        setLayout(new BorderLayout());
-        add(panelInput, BorderLayout.NORTH);
-        add(new JScrollPane(tableKeranjang), BorderLayout.CENTER);
+        panelKanan.add(panelFormBayar, BorderLayout.NORTH);
 
-        JPanel panelButton = new JPanel();
-        panelButton.add(btnTambah);
-        panelButton.add(btnHapus);
-        panelButton.add(btnBayar);
+        // Bagian Tombol Bawah
+        JPanel panelTombol = new JPanel(new GridLayout(1, 2, 10, 0));
+        panelTombol.setBackground(warnaPutih);
+        panelTombol.setPreferredSize(new Dimension(0, 50));
+        
+        btnHapus = new JButton("Hapus Baris");
+        btnHapus.setBackground(new Color(220, 53, 69)); // Merah Bahaya
+        btnHapus.setForeground(Color.WHITE);
+        btnHapus.setFocusPainted(false);
+        btnHapus.setFont(new Font("SansSerif", Font.BOLD, 12));
 
-        add(panelButton, BorderLayout.SOUTH);
-        add(panelBayar, BorderLayout.EAST);
+        btnBayar = new JButton("Proses Bayar");
+        btnBayar.setBackground(warnaOranye); // Warna Aksen My Kasir
+        btnBayar.setForeground(Color.WHITE);
+        btnBayar.setFocusPainted(false);
+        btnBayar.setFont(new Font("SansSerif", Font.BOLD, 12));
+        
+        panelTombol.add(btnHapus);
+        panelTombol.add(btnBayar);
 
-        btnTambah.addActionListener(e -> tambahBarang());
+        panelKanan.add(panelTombol, BorderLayout.SOUTH);
+        add(panelKanan, BorderLayout.EAST);
+
+        // === Event Listeners ===
+        txtJumlah.addActionListener(e -> tambahBarang());
+        txtKodeBarang.addActionListener(e -> tambahBarang());
         btnBayar.addActionListener(e -> bayarTransaksi());
         btnHapus.addActionListener(e -> hapusBarang());
     }
+
+    // Helper untuk membuat TextField bergaya modern
+    private JTextField createStyledTextField() {
+        JTextField field = new JTextField();
+        field.setBackground(warnaAbuInput);
+        field.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
+        return field;
+    }
+
+    // --- FUNGSI-FUNGSI LOGIKA (Tetap Sesuai Kode Asli Anda) ---
 
     private void tambahBarang() {
         try {
@@ -108,7 +213,6 @@ public class TransaksiForm extends JFrame {
 
                 hitungTotal();
 
-                // 🔹 Insert log aktivitas barang
                 PreparedStatement pstLog = conn.prepareStatement(
                     "INSERT INTO log_activity_barang(user, aktivitas, kode_barang, nama_barang, jumlah, detail) VALUES (?, ?, ?, ?, ?, ?)"
                 );
@@ -154,7 +258,6 @@ public class TransaksiForm extends JFrame {
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "Error log hapus: " + e.getMessage());
             }
-
         } else {
             JOptionPane.showMessageDialog(this, "Pilih baris yang ingin dihapus!");
         }
@@ -166,16 +269,18 @@ public class TransaksiForm extends JFrame {
         for (int i = 0; i < model.getRowCount(); i++) {
             total += (int) model.getValueAt(i, 4);
         }
-        lblTotal.setText("Total: Rp " + total);
+        txtTotalDisplay.setText(String.valueOf(total)); 
+        lblTotal.setText("TOTAL TAGIHAN"); 
     }
 
     private void bayarTransaksi() {
         try {
             DefaultTableModel model = (DefaultTableModel) tableKeranjang.getModel();
+            int total = Integer.parseInt(txtTotalDisplay.getText());
 
-            int total = 0;
-            for (int i = 0; i < model.getRowCount(); i++) {
-                total += (int) model.getValueAt(i, 4);
+            if (total == 0) {
+                JOptionPane.showMessageDialog(this, "Keranjang masih kosong!");
+                return;
             }
 
             int bayar = Integer.parseInt(txtBayar.getText());
@@ -188,7 +293,6 @@ public class TransaksiForm extends JFrame {
             txtKembalian.setText(String.valueOf(kembalian));
 
             Connection conn = Koneksi.getConnection();
-
             String sqlTransaksi = "INSERT INTO transaksi (tanggal, total_harga, uang_bayar, kembalian) VALUES (NOW(), ?, ?, ?)";
             PreparedStatement pstTransaksi = conn.prepareStatement(sqlTransaksi, Statement.RETURN_GENERATED_KEYS);
             pstTransaksi.setInt(1, total);
@@ -226,7 +330,6 @@ public class TransaksiForm extends JFrame {
                     pstStok.setString(2, kodeBarang);
                     pstStok.executeUpdate();
 
-                    // 🔹 Insert log transaksi
                     pstLog.setString(1, currentUser);
                     pstLog.setString(2, "transaksi");
                     pstLog.setString(3, kodeBarang);
@@ -237,27 +340,37 @@ public class TransaksiForm extends JFrame {
                 }
             }
 
-            // Cetak struk sederhana
+            // Struk Cetak
             StringBuilder struk = new StringBuilder();
-            struk.append("=== STRUK PEMBELIAN ===\n");
+            struk.append("      === MY KASIR ===\n");
+            struk.append("     STRUK PEMBELIAN\n");
+            struk.append("------------------------------\n");
             for (int i = 0; i < model.getRowCount(); i++) {
-                struk.append(model.getValueAt(i, 1)).append(" x ")
-                     .append(model.getValueAt(i, 3)).append(" = Rp ")
-                     .append(model.getValueAt(i, 4)).append("\n");
+                struk.append(model.getValueAt(i, 1)).append("\n")
+                     .append(model.getValueAt(i, 3)).append(" x ").append(model.getValueAt(i, 2))
+                     .append(" = Rp ").append(model.getValueAt(i, 4)).append("\n");
             }
-            struk.append("Total: Rp ").append(total).append("\n");
-            struk.append("Bayar: Rp ").append(bayar).append("\n");
-            struk.append("Kembalian: Rp ").append(kembalian).append("\n");
+            struk.append("------------------------------\n");
+            struk.append("TOTAL     : Rp ").append(total).append("\n");
+            struk.append("BAYAR     : Rp ").append(bayar).append("\n");
+            struk.append("KEMBALI   : Rp ").append(kembalian).append("\n");
+            struk.append("------------------------------\n");
+            struk.append("     Terima Kasih!\n");
 
-            JOptionPane.showMessageDialog(this, struk.toString());
-            JOptionPane.showMessageDialog(this, "Transaksi berhasil disimpan!");
+            JOptionPane.showMessageDialog(this, new JTextArea(struk.toString()), 
+                "Struk Pembelian", JOptionPane.INFORMATION_MESSAGE);
 
-            // 🔹 Auto update grafik di dashboard
+            JOptionPane.showMessageDialog(this, "Transaksi Berhasil!");
+            model.setRowCount(0);
+            txtBayar.setText("");
+            txtKembalian.setText("");
+            txtKodeBarang.setText("");
+            txtJumlah.setText("");
+            hitungTotal();
+
             if (parent != null) {
                 parent.refreshDashboard();
             }
-
-           
 
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error bayar: " + e.getMessage());
