@@ -1,0 +1,6 @@
+/build/
+*.class
+*.exe
+*.pdf
+*.jar
+/nbproject/private/
